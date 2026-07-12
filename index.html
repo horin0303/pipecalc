@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    >
+
+    <meta name="format-detection" content="telephone=no">
+    <meta name="color-scheme" content="dark">
+
+    <title>PipeCalc</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: #000000;
+            color: #ffffff;
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                "Noto Sans KR",
+                Arial,
+                sans-serif;
+        }
+
+        body {
+            padding:
+                max(18px, env(safe-area-inset-top))
+                16px
+                max(24px, env(safe-area-inset-bottom));
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 27px;
+            line-height: 1.2;
+            letter-spacing: 0.2px;
+        }
+
+        .subtitle {
+            margin: 6px 0 22px;
+            color: #8a8a8a;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .field {
+            margin-top: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #aaaaaa;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        input,
+        select {
+            display: block;
+            width: 100%;
+            height: 54px;
+            margin: 0;
+            padding: 0 14px;
+
+            border: 1px solid #666666;
+            border-radius: 4px;
+
+            background: #000000;
+            color: #ffffff;
+
+            font-family: inherit;
+            font-size: 18px;
+            line-height: 54px;
+
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        input::placeholder {
+            color: #494949;
+            opacity: 1;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: #ffffff;
+        }
+
+        .select-wrap {
+            position: relative;
+        }
+
+        .select-wrap::after {
+            content: "▼";
+            position: absolute;
+            top: 50%;
+            right: 15px;
+            color: #8a8a8a;
+            font-size: 12px;
+            pointer-events: none;
+            transform: translateY(-50%);
+        }
+
+        select {
+            padding-right: 42px;
+        }
+
+        select option {
+            background: #111111;
+            color: #ffffff;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            min-height: 54px;
+            margin: 22px 0 0;
+            padding: 12px 16px;
+
+            border: 0;
+            border-radius: 4px;
+
+            background: #ffffff;
+            color: #000000;
+
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+
+            cursor: pointer;
+            touch-action: manipulation;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        button:active {
+            background: #d8d8d8;
+        }
+
+        .result {
+            display: none;
+            margin-top: 18px;
+            padding: 16px;
+
+            border: 1px solid #666666;
+            border-radius: 4px;
+
+            background: #050505;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-title {
+            margin-bottom: 12px;
+            padding-bottom: 11px;
+            border-bottom: 1px solid #333333;
+
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .result-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 7px 0;
+        }
+
+        .result-label {
+            flex: 0 0 auto;
+            color: #8d8d8d;
+            font-size: 15px;
+        }
+
+        .result-value {
+            min-width: 0;
+            color: #ffffff;
+            font-size: 17px;
+            font-weight: 600;
+            text-align: right;
+            word-break: keep-all;
+        }
+
+        .schedule-section {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #333333;
+        }
+
+        .message {
+            display: none;
+            margin-top: 16px;
+            padding: 13px 14px;
+
+            border: 1px solid #806d25;
+            border-radius: 4px;
+
+            color: #ffd54f;
+            background: #171300;
+
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .guide {
+            margin-top: 17px;
+            color: #555555;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        @media (max-width: 360px) {
+            body {
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .result-value {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <h1>PipeCalc</h1>
+
+        <div class="subtitle">
+            배관 외경 · 원둘레 · 5D · 10D · 두께 · 내경
+        </div>
+
+        <form id="pipeForm" novalidate>
+            <div class="field">
+                <label for="nominalA">배관 호칭</label>
+
+                <input
+                    id="nominalA"
+                    name="nominalA"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    enterkeyhint="done"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    placeholder="예: 50 또는 50A"
+                >
+            </div>
+
+            <div class="field">
+                <label for="schedule">스케줄</label>
+
+                <div class="select-wrap">
+                    <select id="schedule" name="schedule">
+                        <option value="">선택 안 함</option>
+                        <option value="SCH5S">5S</option>
+                        <option value="SCH10S">10S</option>
+                        <option value="SCH20S">20S</option>
+                        <option value="SCH40">40</option>
+                        <option value="SCH80">80</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="calcButton" type="submit">
+                계산하기
+            </button>
+        </form>
+
+        <section id="message" class="message" aria-live="polite"></section>
+
+        <section id="result" class="result" aria-live="polite">
+            <div id="resultTitle" class="result-title"></div>
+
+            <div class="result-row">
+                <div class="result-label">외경 OD</div>
+                <div id="odValue" class="result-value"></div>
+            </div>
+
+            <div class="result-row">
+                <div class="result-label">원둘레</div>
+                <div id="circumferenceValue" class="result-value"></div>
+            </div>
+
+            <div class="result-row">
+                <div class="result-label">5D</div>
+                <div id="fiveDValue" class="result-value"></div>
+            </div>
+
+            <div class="result-row">
+                <div class="result-label">10D</div>
+                <div id="tenDValue" class="result-value"></div>
+            </div>
+
+            <div id="scheduleResult" class="schedule-section">
+                <div class="result-row">
+                    <div class="result-label">스케줄</div>
+                    <div id="scheduleValue" class="result-value"></div>
+                </div>
+
+                <div class="result-row">
+                    <div class="result-label">배관 두께</div>
+                    <div id="thicknessValue" class="result-value"></div>
+                </div>
+
+                <div class="result-row">
+                    <div class="result-label">내경 ID</div>
+                    <div id="innerDiameterValue" class="result-value"></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="guide">
+            원둘레는 외경 × 3.14로 계산합니다.<br>
+            스케줄을 선택하지 않으면 외경·원둘레·5D·10D만 표시합니다.
+        </div>
+    </main>
+
+    <script>
+        var pipeTable = {
+            6: {
+                b: "1/8B",
+                od: 10.5,
+                schedules: {
+                    SCH5S: 1.00,
+                    SCH10S: 1.20,
+                    SCH20S: 1.50,
+                    SCH40: 1.70,
+                    SCH80: 2.40
+                }
+            },
+
+            8: {
+                b: "1/4B",
+                od: 13.8,
+                schedules: {
+                    SCH5S: 1.20,
+                    SCH10S: 1.65,
+                    SCH20S: 2.00,
+                    SCH40: 2.20,
+                    SCH80: 2.40
+                }
+            },
+
+            10: {
+                b: "3/8B",
+                od: 17.3,
+                schedules: {
+                    SCH5S: 1.20,
+                    SCH10S: 1.65,
+                    SCH20S: 2.00,
+                    SCH40: 2.30,
+                    SCH80: 3.00
+                }
+            },
+
+            15: {
+                b: "1/2B",
+                od: 21.7,
+                schedules: {
+                    SCH5S: 1.65,
+                    SCH10S: 2.10,
+                    SCH20S: 2.50,
+                    SCH40: 2.80,
+                    SCH80: 3.20
+                }
+            },
+
+            20: {
+                b: "3/4B",
+                od: 27.2,
+                schedules: {
+                    SCH5S: 1.65,
+                    SCH10S: 2.10,
+                    SCH20S: 2.50,
+                    SCH40: 2.90,
+                    SCH80: 3.70
+                }
+            },
+
+            25: {
+                b: "1B",
+                od: 34.0,
+                schedules: {
+                    SCH5S: 1.65,
+                    SCH10S: 2.80,
+                    SCH20S: 3.00,
+                    SCH40: 3.40,
+                    SCH80: 3.90
+                }
+            },
+
+            32: {
+                b: "1 1/4B",
+                od: 42.7,
+                schedules: {
+                    SCH5S: 1.65,
+                    SCH10S: 2.80,
+                    SCH20S: 3.00,
+                    SCH40: 3.60,
+                    SCH80: 4.50
+                }
+            },
+
+            40: {
+                b: "1 1/2B",
+                od: 48.6,
+                schedules: {
+                    SCH5S: 1.65,
+                    SCH10S: 2.80,
+                    SCH20S: 3.00,
+                    SCH40: 3.70,
+                    SCH80: 4.90
+                }
+            },
+
+            50: {
+                b: "2B",
+                od: 60.5,
+                schedules: {
+                    SCH5S: 2.10,
+                    SCH10S: 2.80,
+                    SCH20S: 3.50,
+                    SCH40: 3.90,
+                    SCH80: 5.10
+                }
+            },
+
+            65: {
+                b: "2 1/2B",
+                od: 76.3,
+                schedules: {
+                    SCH5S: 2.10,
+                    SCH10S: 3.00,
+                    SCH20S: 3.50,
+                    SCH40: 5.20,
+                    SCH80: 5.50
+                }
+            },
+
+            80: {
+                b: "3B",
+                od: 89.1,
+                schedules: {
+                    SCH5S: 2.10,
+                    SCH10S: 3.00,
+                    SCH20S: 4.00,
+                    SCH40: 5.50,
+                    SCH80: 7.00
+                }
+            },
+
+            90: {
+                b: "3 1/2B",
+                od: 101.6,
+                schedules: {
+                    SCH5S: 2.10,
+                    SCH10S: 3.00,
+                    SCH20S: 4.00,
+                    SCH40: 5.70,
+                    SCH80: 7.60
+                }
+            },
+
+            100: {
+                b: "4B",
+                od: 114.3,
+                schedules: {
+                    SCH5S: 2.10,
+                    SCH10S: 3.00,
+                    SCH20S: 4.00,
+                    SCH40: 6.00,
+                    SCH80: 8.10
+                }
+            },
+
+            125: {
+                b: "5B",
+                od: 139.8,
+                schedules: {
+                    SCH5S: 2.80,
+                    SCH10S: 3.40,
+                    SCH20S: 5.00,
+                    SCH40: 6.60,
+                    SCH80: 8.60
+                }
+            },
+
+            150: {
+                b: "6B",
+                od: 165.2,
+                schedules: {
+                    SCH5S: 2.80,
+                    SCH10S: 3.40,
+                    SCH20S: 5.00,
+                    SCH40: 7.10,
+                    SCH80: 9.50
+                }
+            },
+
+            200: {
+                b: "8B",
+                od: 216.3,
+                schedules: {
+                    SCH5S: 2.80,
+                    SCH10S: 4.00,
+                    SCH20S: 6.50,
+                    SCH40: 8.20,
+                    SCH80: 11.00
+                }
+            },
+
+            250: {
+                b: "10B",
+                od: 267.4,
+                schedules: {
+                    SCH5S: 3.40,
+                    SCH10S: 4.00,
+                    SCH20S: 6.50,
+                    SCH40: 9.30,
+                    SCH80: 12.70
+                }
+            },
+
+            300: {
+                b: "12B",
+                od: 318.5,
+                schedules: {
+                    SCH5S: 4.00,
+                    SCH10S: 4.50,
+                    SCH20S: 6.50,
+                    SCH40: 10.30,
+                    SCH80: 15.10
+                }
+            },
+
+            350: {
+                b: "14B",
+                od: 355.6,
+                schedules: {
+                    SCH5S: 4.00,
+                    SCH10S: 5.00,
+                    SCH20S: 8.00,
+                    SCH40: 11.10,
+                    SCH80: 17.40
+                }
+            },
+
+            400: {
+                b: "16B",
+                od: 406.4,
+                schedules: {
+                    SCH5S: 4.50,
+                    SCH10S: 5.00,
+                    SCH20S: 8.00,
+                    SCH40: 12.70,
+                    SCH80: 19.00
+                }
+            },
+
+            450: {
+                b: "18B",
+                od: 457.2,
+                schedules: {
+                    SCH5S: 4.50,
+                    SCH10S: 5.00,
+                    SCH20S: 8.00,
+                    SCH40: 14.30,
+                    SCH80: 21.40
+                }
+            },
+
+            500: {
+                b: "20B",
+                od: 508.0,
+                schedules: {
+                    SCH5S: 5.00,
+                    SCH10S: 5.50,
+                    SCH20S: 9.50,
+                    SCH40: 15.10,
+                    SCH80: 23.80
+                }
+            },
+
+            550: {
+                b: "22B",
+                od: 558.8,
+                schedules: {
+                    SCH5S: 5.00,
+                    SCH10S: 5.50,
+                    SCH20S: 9.50,
+                    SCH40: 15.90,
+                    SCH80: 26.20
+                }
+            },
+
+            600: {
+                b: "24B",
+                od: 609.6,
+                schedules: {
+                    SCH5S: 5.50,
+                    SCH10S: 6.50,
+                    SCH20S: 9.50,
+                    SCH40: 17.50,
+                    SCH80: 28.60
+                }
+            },
+
+            650: {
+                b: "26B",
+                od: 660.4,
+                schedules: {
+                    SCH5S: 5.50,
+                    SCH10S: 8.00,
+                    SCH20S: 12.70,
+                    SCH40: 18.90,
+                    SCH80: 31.00
+                }
+            },
+
+            700: {
+                b: "28B",
+                od: 711.2,
+                schedules: {
+                    SCH5S: 5.50,
+                    SCH10S: 8.00,
+                    SCH20S: 12.70,
+                    SCH40: 17.50,
+                    SCH80: 34.00
+                }
+            },
+
+            750: {
+                b: "30B",
+                od: 762.0,
+                schedules: {
+                    SCH5S: 6.50,
+                    SCH10S: 8.00,
+                    SCH20S: 12.70,
+                    SCH40: 17.50,
+                    SCH80: null
+                }
+            },
+
+            800: {
+                b: "32B",
+                od: 812.8,
+                schedules: {
+                    SCH5S: null,
+                    SCH10S: 8.00,
+                    SCH20S: 12.70,
+                    SCH40: 17.50,
+                    SCH80: null
+                }
+            },
+
+            850: {
+                b: "34B",
+                od: 863.6,
+                schedules: {
+                    SCH5S: null,
+                    SCH10S: 8.00,
+                    SCH20S: 12.70,
+                    SCH40: 17.50,
+                    SCH80: null
+                }
+            },
+
+            900: {
+                b: "36B",
+                od: 914.4,
+                schedules: {
+                    SCH5S: null,
+                    SCH10S: 8.00,
+                    SCH20S: 12.70,
+                    SCH40: 19.10,
+                    SCH80: null
+                }
+            },
+
+            1000: {
+                b: "40B",
+                od: 1016.0,
+                schedules: {
+                    SCH5S: null,
+                    SCH10S: 9.50,
+                    SCH20S: 14.30,
+                    SCH40: 26.20,
+                    SCH80: null
+                }
+            }
+        };
+
+        function formatNumber(value) {
+            var rounded = Math.round(value * 100) / 100;
+            var text = String(rounded);
+
+            if (text.indexOf(".") >= 0) {
+                text = text.replace(/0+$/, "");
+                text = text.replace(/\.$/, "");
+            }
+
+            return text;
+        }
+
+        function displaySchedule(schedule) {
+            if (schedule === "SCH5S") {
+                return "5S";
+            }
+
+            if (schedule === "SCH10S") {
+                return "10S";
+            }
+
+            if (schedule === "SCH20S") {
+                return "20S";
+            }
+
+            if (schedule === "SCH40") {
+                return "40";
+            }
+
+            if (schedule === "SCH80") {
+                return "80";
+            }
+
+            return schedule;
+        }
+
+        function parseNominalA(value) {
+            var cleaned = String(value || "");
+
+            cleaned = cleaned.toUpperCase();
+            cleaned = cleaned.replace(/\s+/g, "");
+            cleaned = cleaned.replace(/A/g, "");
+
+            if (!/^\d+$/.test(cleaned)) {
+                return null;
+            }
+
+            return parseInt(cleaned, 10);
+        }
+
+        function hideKeyboard() {
+            var activeElement = document.activeElement;
+
+            if (
+                activeElement &&
+                typeof activeElement.blur === "function"
+            ) {
+                activeElement.blur();
+            }
+        }
+
+        function showMessage(text) {
+            var message = document.getElementById("message");
+            var result = document.getElementById("result");
+
+            message.textContent = text;
+            message.className = "message show";
+            result.className = "result";
+        }
+
+        function hideMessage() {
+            var message = document.getElementById("message");
+
+            message.textContent = "";
+            message.className = "message";
+        }
+
+        function calculatePipe() {
+            hideKeyboard();
+            hideMessage();
+
+            var nominalInput = document.getElementById("nominalA").value;
+            var selectedSchedule = document.getElementById("schedule").value;
+
+            var nominalA = parseNominalA(nominalInput);
+
+            if (nominalA === null) {
+                showMessage("배관 호칭을 숫자로 입력하세요. 예: 50 또는 50A");
+                return;
+            }
+
+            var pipe = pipeTable[nominalA];
+
+            if (!pipe) {
+                showMessage("지원하지 않는 배관 호칭입니다: " + nominalA + "A");
+                return;
+            }
+
+            var od = pipe.od;
+            var circumference = od * 3.14;
+            var fiveD = od * 5;
+            var tenD = od * 10;
+
+            document.getElementById("resultTitle").textContent =
+                nominalA + "A / " + pipe.b;
+
+            document.getElementById("odValue").textContent =
+                formatNumber(od) + " mm";
+
+            document.getElementById("circumferenceValue").textContent =
+                formatNumber(circumference) + " mm";
+
+            document.getElementById("fiveDValue").textContent =
+                formatNumber(fiveD) + " mm";
+
+            document.getElementById("tenDValue").textContent =
+                formatNumber(tenD) + " mm";
+
+            var scheduleResult =
+                document.getElementById("scheduleResult");
+
+            if (!selectedSchedule) {
+                scheduleResult.style.display = "none";
+            } else {
+                scheduleResult.style.display = "block";
+
+                document.getElementById("scheduleValue").textContent =
+                    displaySchedule(selectedSchedule);
+
+                var thickness =
+                    pipe.schedules[selectedSchedule];
+
+                if (
+                    typeof thickness === "undefined" ||
+                    thickness === null
+                ) {
+                    document.getElementById("thicknessValue").textContent =
+                        "NA";
+
+                    document.getElementById("innerDiameterValue").textContent =
+                        "계산 불가";
+                } else {
+                    var innerDiameter = od - (thickness * 2);
+
+                    document.getElementById("thicknessValue").textContent =
+                        formatNumber(thickness) + " mm";
+
+                    document.getElementById("innerDiameterValue").textContent =
+                        formatNumber(innerDiameter) + " mm";
+                }
+            }
+
+            document.getElementById("result").className = "result show";
+        }
+
+        function handleFormSubmit(event) {
+            if (
+                event &&
+                typeof event.preventDefault === "function"
+            ) {
+                event.preventDefault();
+            }
+
+            calculatePipe();
+
+            return false;
+        }
+
+        var pipeForm = document.getElementById("pipeForm");
+
+        if (pipeForm.addEventListener) {
+            pipeForm.addEventListener(
+                "submit",
+                handleFormSubmit,
+                false
+            );
+        } else {
+            pipeForm.onsubmit = handleFormSubmit;
+        }
+    </script>
+</body>
+</html>
